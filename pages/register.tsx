@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useRouter } from "next/router";
 import axiosInstance from "@/utils/axiosInstance";
 import toast from "react-hot-toast";
+import axios from "axios";
+
 
 export default function Register() {
   const router = useRouter();
@@ -40,15 +42,33 @@ export default function Register() {
         toast.error("Registrasi gagal. Periksa data kamu.");
       }
     } catch (err: any) {
-      console.error("Register error:", err.response?.data);
-      if (err.response?.status === 422) {
-        const errors = err.response.data;
-        const firstError = Object.values(errors)[0][0];
+  console.error("Register error:", err);
+
+  // Pastikan error ini adalah error dari axios
+  if (axios.isAxiosError(err)) {
+    const status = err.response?.status;
+
+    // Error validasi dari backend
+    if (status === 422) {
+      const errors = err.response?.data;
+
+      // Pastikan errors adalah object sebelum mengambil nilai
+      if (errors && typeof errors === "object") {
+        const firstErrorArray = Object.values(errors)[0] as string[];
+        const firstError = firstErrorArray?.[0] ?? "Data tidak valid.";
+
         toast.error(firstError);
       } else {
-        toast.error("Terjadi kesalahan. Coba lagi nanti.");
+        toast.error("Data tidak valid.");
       }
-    } finally {
+    } else {
+      toast.error("Terjadi kesalahan. Coba lagi nanti.");
+    }
+  } else {
+    toast.error("Terjadi kesalahan tak terduga.");
+  }
+}
+ finally {
       setLoading(false);
     }
   };
